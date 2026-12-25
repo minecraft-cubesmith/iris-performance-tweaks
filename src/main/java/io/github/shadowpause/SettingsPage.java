@@ -1,6 +1,7 @@
 package io.github.shadowpause;
 
 import java.util.function.Consumer;
+import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import net.caffeinemc.mods.sodium.api.config.ConfigEntryPoint;
 import net.caffeinemc.mods.sodium.api.config.option.ControlValueFormatter;
@@ -22,8 +23,10 @@ public final class SettingsPage implements ConfigEntryPoint {
             .setName(Component.translatable("shadowpause.page"))
             .addOptionGroup(builder.createOptionGroup()
                 .addOption(flag(builder, "enabled", true, value -> settings.enabled = value, () -> settings.enabled))
-                .addOption(number(builder, "seconds", 5, 0, 60, 1, value -> settings.secondsAt32Chunks = value,
-                    () -> settings.secondsAt32Chunks))
+                .addOption(number(builder, "start", 10, 0, 200, 5, value -> settings.start = value, () -> settings.start,
+                    Settings::decimal))
+                .addOption(number(builder, "factor", 140, 100, 300, 5, value -> settings.factor = value,
+                    () -> settings.factor, Settings::decimal))
                 .addOption(number(builder, "longest", 10, 1, 60, 1, value -> settings.longestWait = value,
                     () -> settings.longestWait))
                 .addOption(number(builder, "sun", 1, 1, 16, 1, value -> settings.sunPixels = value,
@@ -51,7 +54,13 @@ public final class SettingsPage implements ConfigEntryPoint {
 
     private static OptionBuilder number(ConfigBuilder builder, String key, int fallback, int low, int high, int step,
                                         Consumer<Integer> save, Supplier<Integer> load) {
-        ControlValueFormatter formatter = value -> Component.translatable("shadowpause." + key + ".value", value);
+        return number(builder, key, fallback, low, high, step, save, load, value -> value);
+    }
+
+    private static OptionBuilder number(ConfigBuilder builder, String key, int fallback, int low, int high, int step,
+                                        Consumer<Integer> save, Supplier<Integer> load, IntFunction<Object> text) {
+        ControlValueFormatter formatter = value ->
+            Component.translatable("shadowpause." + key + ".value", text.apply(value));
         return builder.createIntegerOption(Identifier.fromNamespaceAndPath(ID, key))
             .setName(Component.translatable("shadowpause." + key))
             .setTooltip(Component.translatable("shadowpause." + key + ".tooltip"))

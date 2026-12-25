@@ -12,8 +12,8 @@ has not been run in it. No frame rates have been measured.
 - **The player and entities within 32 blocks** are drawn once in every frame.
 - **Terrain, block entities, water and distant entities** are drawn again when one of these is true:
   - A chunk section was rebuilt, for example after a block change, or a distant entity went
-    to another block. The wait is `seconds x distance in chunks / 32`. Next to the player
-    blocks count at once.
+    to another block. The wait is `time at chunk 0 x multiplier ^ distance in chunks`: 0.1
+    seconds in the chunk of the player, 0.38 four chunks away and 1.48 eight chunks away.
   - The sun has moved the shadow of a tree of 8 blocks by a pixel of a block texture. A low
     sun casts longer shadows, so this takes over a second at noon and 0.33 seconds near sunset.
   - The camera moved more than 4 blocks, or looks at a place that was left out.
@@ -32,7 +32,8 @@ changes of that file apply within a second.
 | Setting | Default | Meaning |
 |---|---|---|
 | `enabled` | `true` | Off means that Iris works as usual |
-| `seconds_at_32_chunks` | `5` | Wait for a change that is 32 chunks away, 0 to 60. Half as far is half as long. |
+| `seconds_at_chunk_0` | `0.10` | Wait for a change in the chunk of the player, 0 to 2 |
+| `multiplier_per_chunk` | `1.40` | Each chunk of distance multiplies the wait by this, 1 to 3 |
 | `longest_wait_seconds` | `10` | No wait is longer than this, 1 to 60 |
 | `sun_pixels` | `1` | How far the sun may move a shadow in one step, 1 to 16 |
 | `view_margin_degrees` | `25` | More means fewer but slower updates, 0 to 60 |

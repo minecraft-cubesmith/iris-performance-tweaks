@@ -28,8 +28,6 @@ public final class ShadowSchedule {
         AGE
     }
 
-    /** Distance at which the setting for the wait applies. */
-    private static final double REFERENCE_CHUNKS = 32.0;
     private static final long SHORTEST_WAIT = 50_000_000L;
     private static final float WIDEST_HALF_ANGLE = (float) Math.toRadians(80);
     /** Height in blocks of the tree that the setting for the sun is about. */
@@ -137,8 +135,13 @@ public final class ShadowSchedule {
         usable = true;
     }
 
-    /** A chunk section has changed. The farther away it is, the longer that can wait. */
-    public void changed(long now, int sectionX, int sectionY, int sectionZ, double secondsAtReference, double longestWait) {
+    /**
+     * A chunk section has changed. The farther away it is, the longer that can wait.
+     *
+     * @param start seconds for the section of the camera
+     * @param factor by how much each chunk of distance multiplies them
+     */
+    public void changed(long now, int sectionX, int sectionY, int sectionZ, double start, double factor, double longestWait) {
         if (!usable) {
             return;
         }
@@ -147,7 +150,7 @@ public final class ShadowSchedule {
         if (away > chunks + 1) {
             return;
         }
-        drawAfter(away <= 1.5 ? now : Math.max(now + wait(away, secondsAtReference, longestWait), drawnAt + SHORTEST_WAIT),
+        drawAfter(Math.max(now + wait((int) (away + 0.5), start, factor, longestWait), drawnAt + SHORTEST_WAIT),
             Cause.BLOCKS);
     }
 
@@ -188,7 +191,7 @@ public final class ShadowSchedule {
     }
 
     /** Compares distant entities with the saved map. Those that are closer wait less. */
-    public void endEntities(long now, double secondsAtReference, double longestWait) {
+    public void endEntities(long now, double start, double factor, double longestWait) {
         if (!usable) {
             return;
         }
@@ -201,7 +204,7 @@ public final class ShadowSchedule {
         }
         int ring = Arrays.mismatch(entities, savedEntities);
         if (ring >= 0) {
-            drawAfter(Math.max(now + wait(ring, secondsAtReference, longestWait), drawnAt + SHORTEST_WAIT), Cause.ENTITIES);
+            drawAfter(Math.max(now + wait(ring, start, factor, longestWait), drawnAt + SHORTEST_WAIT), Cause.ENTITIES);
         }
     }
 
@@ -247,7 +250,7 @@ public final class ShadowSchedule {
             && Math.abs(upX * rayX + upY * rayY + upZ * rayZ) <= depth;
     }
 
-    private static long wait(double chunks, double secondsAtReference, double longestWait) {
-        return (long) (Math.min(secondsAtReference * chunks / REFERENCE_CHUNKS, longestWait) * 1e9);
+    static long wait(int chunks, double start, double factor, double longestWait) {
+        return (long) (Math.min(start * Math.pow(factor, chunks), longestWait) * 1e9);
     }
 }

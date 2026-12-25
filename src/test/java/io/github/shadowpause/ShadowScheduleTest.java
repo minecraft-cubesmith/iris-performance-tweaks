@@ -88,7 +88,7 @@ public final class ShadowScheduleTest {
         for (int x : blocksX) {
             schedule.entityAt(x, 70, 5);
         }
-        schedule.endEntities((long) (seconds * SECOND), 5, 10);
+        schedule.endEntities((long) (seconds * SECOND), 0.1, 1.4, 10);
     }
 
     private static void checkEntities() {
@@ -105,12 +105,12 @@ public final class ShadowScheduleTest {
         ShadowSchedule near = drawn(0, 0, 45);
         frame(near, 0, 150, 200);
         frame(near, 0.1, 151, 200);
-        check(keeps(near, 0.55) && !keeps(near, 0.58), "3 chunks away waits 0.47 seconds");
+        check(keeps(near, 0.36) && !keeps(near, 0.39), "3 chunks away waits 0.27 seconds");
         check(near.cause() == ShadowSchedule.Cause.ENTITIES, "cause entities");
         ShadowSchedule far = drawn(0, 0, 45);
         frame(far, 0, 150, 200);
         frame(far, 0.1, 150, 201);
-        check(keeps(far, 1.0) && !keeps(far, 1.05), "6 chunks away waits 0.94 seconds");
+        check(keeps(far, 0.84) && !keeps(far, 0.87), "6 chunks away waits 0.75 seconds");
     }
 
     /** Counts drawings for a player who stands still from sunrise to sunset, 60 frames a second. */
@@ -156,19 +156,24 @@ public final class ShadowScheduleTest {
 
         // The camera is in section 6, 4, 0.
         ShadowSchedule near = drawn(0, 0, 45);
-        near.changed((long) (0.01 * SECOND), 6, 4, 0, 5, 10);
-        check(!keeps(near, 0.01), "a change next to the player counts at once");
+        near.changed((long) (0.01 * SECOND), 6, 4, 0, 0.1, 1.4, 10);
+        check(keeps(near, 0.1) && !keeps(near, 0.12), "a change in the chunk of the player waits 0.1 seconds");
+        ShadowSchedule neighbour = drawn(0, 0, 45);
+        neighbour.changed(0, 7, 4, 0, 0.1, 1.4, 10);
+        check(keeps(neighbour, 0.13) && !keeps(neighbour, 0.15), "one chunk away waits 1.4 times as long");
+        check(ShadowSchedule.wait(33, 2, 3, 10) == 10_000_000_000L, "never longer than the longest wait");
+        check(ShadowSchedule.wait(8, 0, 1.4, 10) == 0, "zero stays zero");
         ShadowSchedule middle = drawn(0, 0, 45);
-        middle.changed((long) (0.1 * SECOND), 10, 4, 0, 5, 10);
-        check(keeps(middle, 0.7) && !keeps(middle, 0.85), "a change 4.25 chunks away waits 0.66 seconds");
+        middle.changed((long) (0.1 * SECOND), 10, 4, 0, 0.1, 1.4, 10);
+        check(keeps(middle, 0.47) && !keeps(middle, 0.5), "a change 4 chunks away waits 0.38 seconds");
         ShadowSchedule outside = drawn(0, 0, 45);
-        outside.changed(0, 20, 4, 0, 5, 10);
+        outside.changed(0, 20, 4, 0, 0.1, 1.4, 10);
         check(keeps(outside, 0.6), "a change outside of the map does not matter");
         ShadowSchedule many = drawn(0, 0, 45);
         for (int i = 0; i < 100; i++) {
-            many.changed((long) (i * 0.001 * SECOND), 10, 4, 0, 5, 10);
+            many.changed((long) (i * 0.001 * SECOND), 10, 4, 0, 0.1, 1.4, 10);
         }
-        check(!keeps(many, 0.7), "more changes do not postpone the first one");
+        check(!keeps(many, 0.5), "more changes do not postpone the first one");
 
         Vector3d before = new Vector3d(1_000_000.3, 70.1, -2_000_000.7);
         Vector3d after = new Vector3d(before).add(2.25, -0.5, 3.125);
@@ -185,23 +190,31 @@ public final class ShadowScheduleTest {
         Path file = Files.createTempDirectory("shadowpause").resolve("config/shadow-pause.properties");
         Settings settings = new Settings(file);
         settings.refresh(0);
-        check(settings.secondsAt32Chunks == 5 && Files.exists(file), "default file");
+        check(settings.start == 10 && settings.factor == 140 && Files.exists(file), "default file");
         Files.writeString(file, "frames=3\nblocks=2\n");
         Files.setLastModifiedTime(file, FileTime.fromMillis(1));
         settings.refresh(1);
         check(settings.blocks == 4, "not read again at once");
         settings.refresh(2_000_000_000L);
         check(settings.blocks == 2 && settings.enabled, "file of version 0.1.0");
-        check(Files.readString(file).contains("seconds_at_32_chunks=5"), "file is brought up to date");
+        check(Files.readString(file).contains("seconds_at_chunk_0=0.10"), "file is brought up to date");
         check(Files.readString(file).contains("entity_blocks=32") && !settings.drawEntitiesTwice, "new settings");
-        Files.writeString(file, "seconds_at_32_chunks=abc\nblocks=9\n");
+        Files.writeString(file, "seconds_at_chunk_0=abc\nblocks=9\n");
         Files.setLastModifiedTime(file, FileTime.fromMillis(2));
         settings.refresh(4_000_000_000L);
         check(settings.blocks == 2, "bad values keep the old ones");
         Files.writeString(file, "seconds_at_64_chunks=20\nblocks=10\nentity_blocks=32\n");
         Files.setLastModifiedTime(file, FileTime.fromMillis(3));
         settings.refresh(6_000_000_000L);
-        check(settings.secondsAt32Chunks == 10 && settings.blocks == 10, "file of version 0.3.0 keeps its waits");
+        check(settings.start == 20 && settings.blocks == 10, "file of version 0.3.0");
+        Files.writeString(file, "seconds_at_32_chunks=5\nlongest_wait_seconds=7\nsun_pixels=2\nblocks=10\n");
+        Files.setLastModifiedTime(file, FileTime.fromMillis(4));
+        settings.refresh(8_000_000_000L);
+        check(settings.start == 10 && settings.longestWait == 7 && settings.sunPixels == 2, "file of version 0.4.0");
+        Files.writeString(file, "seconds_at_chunk_0=0.33\nmultiplier_per_chunk=1.5\n");
+        Files.setLastModifiedTime(file, FileTime.fromMillis(5));
+        settings.refresh(10_000_000_000L);
+        check(settings.start == 35 && settings.factor == 150, "decimals, in steps of the menu");
 
         checkSun();
         checkEntities();

@@ -5,6 +5,7 @@ import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.util.Locale;
 import java.util.Properties;
 
 /** The settings and their file. Changes of the file are picked up while the game runs. */
@@ -19,7 +20,10 @@ public final class Settings {
     private boolean checked;
 
     public boolean enabled = true;
-    public int secondsAt32Chunks = 5;
+    /** Hundredths of a second. */
+    public int start = 10;
+    /** Hundredths. */
+    public int factor = 140;
     public int longestWait = 10;
     public int sunPixels = 1;
     public int viewMargin = 25;
@@ -64,9 +68,11 @@ public final class Settings {
 
                 enabled=%s
 
-                # How long a change may wait until its shadow is drawn: this many seconds
-                # x distance in chunks / 32. Changes next to the camera never wait.
-                seconds_at_32_chunks=%d
+                # How many seconds a change in your own chunk may wait until its shadow is drawn.
+                seconds_at_chunk_0=%s
+
+                # Each chunk of distance multiplies that time by this.
+                multiplier_per_chunk=%s
 
                 # No change waits longer than this many seconds, however far away it is.
                 longest_wait_seconds=%d
@@ -90,7 +96,8 @@ public final class Settings {
 
                 # Only for shader packs that lose the shadows of entities without it.
                 draw_entities_twice=%s
-                """.formatted(enabled, secondsAt32Chunks, longestWait, sunPixels, viewMargin, blocks, translucentShadows, entityBlocks,
+                """.formatted(enabled, decimal(start), decimal(factor), longestWait, sunPixels,
+                     viewMargin, blocks, translucentShadows, entityBlocks,
                     drawEntitiesTwice));
             modified = Files.getLastModifiedTime(file);
         } catch (IOException exception) {
@@ -103,13 +110,19 @@ public final class Settings {
         try (Reader reader = Files.newBufferedReader(file)) {
             values.load(reader);
         }
-        boolean old = !values.containsKey("seconds_at_32_chunks");
+        boolean old = !values.containsKey("seconds_at_chunk_0");
         if (old && values.containsKey("seconds_at_64_chunks")) {
-            // The same waits as in version 0.3.0, rounded up.
+            // Version 0.3.0
             int before = number(values, "seconds_at_64_chunks", 5, 0, 60);
             values.setProperty("seconds_at_32_chunks", String.valueOf((before + 1) / 2));
         }
-        int newSeconds = number(values, "seconds_at_32_chunks", secondsAt32Chunks, 0, 60);
+        if (old && values.containsKey("seconds_at_32_chunks")) {
+            // Version 0.4.0. Its default of 5 becomes the default of now.
+            int before = number(values, "seconds_at_32_chunks", 5, 0, 60);
+            values.setProperty("seconds_at_chunk_0", decimal(before * 2));
+        }
+        int newStart = hundredths(values, "seconds_at_chunk_0", start, 0, 200);
+        int newFactor = hundredths(values, "multiplier_per_chunk", factor, 100, 300);
         int newLongest = number(values, "longest_wait_seconds", longestWait, 1, 60);
         int newPixels = number(values, "sun_pixels", sunPixels, 1, 16);
         int newMargin = number(values, "view_margin_degrees", viewMargin, 0, 60);
@@ -119,7 +132,8 @@ public final class Settings {
         translucentShadows = flag(values, "translucent_shadows", translucentShadows);
         drawEntitiesTwice = flag(values, "draw_entities_twice", drawEntitiesTwice);
         entityBlocks = newEntityBlocks;
-        secondsAt32Chunks = newSeconds;
+        start = newStart;
+        factor = newFactor;
         longestWait = newLongest;
         sunPixels = newPixels;
         viewMargin = newMargin;
@@ -127,6 +141,17 @@ public final class Settings {
         if (old) {
             save();
         }
+    }
+
+    /** Rounded to steps of 5, because the menu has no others. */
+    private static int hundredths(Properties values, String key, int fallback, int low, int high) {
+        double value = Double.parseDouble(values.getProperty(key, decimal(fallback)).trim());
+        return Math.clamp(Math.round(value * 20) * 5, low, high);
+    }
+
+    /** 140 is 1.40. */
+    static String decimal(int hundredths) {
+        return String.format(Locale.ROOT, "%.2f", hundredths / 100.0);
     }
 
     private static int number(Properties values, String key, int fallback, int low, int high) {

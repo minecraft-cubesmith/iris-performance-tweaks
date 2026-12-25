@@ -147,7 +147,8 @@ public final class ShadowPause {
             SCHEDULE.beginEntities();
             original.run();
             long end = System.nanoTime();
-            SCHEDULE.endEntities(end, SETTINGS.secondsAt32Chunks, SETTINGS.longestWait);
+            SCHEDULE.endEntities(end, SETTINGS.start / 100.0, SETTINGS.factor / 100.0,
+            SETTINGS.longestWait);
             entityTime += end - middle;
         } finally {
             pass = Pass.ORIGINAL;
@@ -191,7 +192,8 @@ public final class ShadowPause {
 
     /** The mesh of a chunk section was replaced. */
     public static void sectionChanged(int x, int y, int z) {
-        SCHEDULE.changed(System.nanoTime(), x, y, z, SETTINGS.secondsAt32Chunks, SETTINGS.longestWait);
+        SCHEDULE.changed(System.nanoTime(), x, y, z, SETTINGS.start / 100.0, SETTINGS.factor / 100.0,
+            SETTINGS.longestWait);
     }
 
     /** The textures of Iris are deleted. */
