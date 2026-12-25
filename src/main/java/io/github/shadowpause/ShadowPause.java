@@ -1,5 +1,7 @@
 package io.github.shadowpause;
 
+import java.util.Arrays;
+import java.util.Locale;
 import net.fabricmc.loader.api.FabricLoader;
 import net.irisshaders.iris.gui.option.IrisVideoSettings;
 import net.irisshaders.iris.shadows.ShadowRenderTargets;
@@ -7,6 +9,7 @@ import net.irisshaders.iris.shadows.ShadowRenderer;
 import net.irisshaders.iris.uniforms.CameraUniforms;
 import net.irisshaders.iris.uniforms.CapturedRenderingState;
 import net.irisshaders.iris.uniforms.CelestialUniforms;
+import net.irisshaders.iris.targets.RenderFramebuffer;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3d;
@@ -33,13 +36,17 @@ public final class ShadowPause {
 
     private static Pass pass = Pass.ORIGINAL;
     private static boolean active;
+    private static boolean direct;
     private static boolean keeping;
+    private static RenderFramebuffer redirect;
     private static boolean finished;
     private static Object owner;
     private static Vector3d camera = new Vector3d();
     private static float sunAngle;
     private static int frames;
-    private static int drawings;
+    private static final int[] DRAWINGS = new int[ShadowSchedule.Cause.values().length];
+    private static long terrainTime;
+    private static long entityTime;
     private static long lastReport = System.nanoTime();
 
     private ShadowPause() {
@@ -57,6 +64,11 @@ public final class ShadowPause {
             SCHEDULE.invalidate();
             return;
         }
+        boolean nowDirect = SETTINGS.translucentShadows && !SETTINGS.drawEntitiesTwice;
+        if (nowDirect != direct) {
+            direct = nowDirect;
+            SCHEDULE.invalidate();
+        }
         camera = CameraUniforms.getUnshiftedCameraPosition();
         sunAngle = ShadowRenderer.getSunAngle(CelestialUniforms.isDay());
         CapturedRenderingState state = CapturedRenderingState.INSTANCE;
@@ -73,6 +85,29 @@ public final class ShadowPause {
 
     public static Pass pass() {
         return pass;
+    }
+
+    /**
+     * Whether close entities go straight into the map without translucent blocks. The other
+     * map then stays untouched between two drawings of the terrain, and a frame needs one
+     * copy instead of three.
+     */
+    public static boolean isDirect() {
+        return direct;
+    }
+
+    /** Sends the depth of the render pass that is opened next to another texture. Null ends it. */
+    public static void redirectDepth(RenderFramebuffer target) {
+        redirect = target;
+    }
+
+    public static RenderFramebuffer redirectedDepth() {
+        return redirect;
+    }
+
+    /** A distant entity, seen while the close ones are drawn. */
+    public static void distantEntity(int x, int y, int z) {
+        SCHEDULE.entityAt(x, y, z);
     }
 
     /** Whether the saved map has entities in it. */
@@ -99,21 +134,29 @@ public final class ShadowPause {
             return;
         }
         try {
+            long start = System.nanoTime();
             if (!keeping) {
                 drawTerrain(targets, halfPlaneLength, original);
                 if (!finished) {
                     return;
                 }
             }
+            long middle = System.nanoTime();
+            terrainTime += middle - start;
             pass = Pass.ENTITIES;
+            SCHEDULE.beginEntities();
             original.run();
+            long end = System.nanoTime();
+            SCHEDULE.endEntities(end, SETTINGS.secondsAt32Chunks, SETTINGS.longestWait);
+            entityTime += end - middle;
         } finally {
             pass = Pass.ORIGINAL;
         }
     }
 
     private static void drawTerrain(ShadowRenderTargets targets, float halfPlaneLength, Runnable original) {
-        MAPS.prepare(targets);
+        MAPS.prepare(targets, !direct);
+        DRAWINGS[SCHEDULE.cause().ordinal()]++;
         SCHEDULE.invalidate();
         finished = false;
         pass = Pass.TERRAIN;
@@ -121,13 +164,14 @@ public final class ShadowPause {
         if (!finished) {
             return;
         }
-        MAPS.saveAll();
+        if (!direct) {
+            MAPS.saveAll();
+        }
         CapturedRenderingState state = CapturedRenderingState.INSTANCE;
         int distance = IrisVideoSettings.shadowDistance;
         SCHEDULE.drawn(System.nanoTime(), targets, distance, Math.min(distance, halfPlaneLength / 16), camera.x, camera.y,
             camera.z, state.getGbufferModelView(), state.getGbufferProjection(), margin(), sunAngle,
-            ShadowRenderer.MODELVIEW, SETTINGS.secondsAt64Chunks);
-        drawings++;
+            ShadowRenderer.MODELVIEW, SETTINGS.sunPixels, SETTINGS.longestWait);
     }
 
     /** The shadow pass has reached its end. */
@@ -147,7 +191,7 @@ public final class ShadowPause {
 
     /** The mesh of a chunk section was replaced. */
     public static void sectionChanged(int x, int y, int z) {
-        SCHEDULE.changed(System.nanoTime(), x, y, z, SETTINGS.secondsAt64Chunks);
+        SCHEDULE.changed(System.nanoTime(), x, y, z, SETTINGS.secondsAt32Chunks, SETTINGS.longestWait);
     }
 
     /** The textures of Iris are deleted. */
@@ -165,10 +209,25 @@ public final class ShadowPause {
     private static void report(long now) {
         frames++;
         if (now - lastReport >= REPORT_INTERVAL) {
-            System.out.println("[Shadow Pause] Terrain shadows drawn " + drawings + " times in " + frames + " frames");
+            int drawings = 0;
+            StringBuilder causes = new StringBuilder();
+            for (ShadowSchedule.Cause cause : ShadowSchedule.Cause.values()) {
+                int count = DRAWINGS[cause.ordinal()];
+                drawings += count;
+                if (count > 0) {
+                    causes.append(causes.isEmpty() ? " (" : ", ").append(cause.name().toLowerCase(Locale.ROOT)).append(' ')
+                        .append(count);
+                }
+            }
+            causes.append(causes.isEmpty() ? "" : ")");
+            System.out.println(String.format(Locale.ROOT,
+                "[Shadow Pause] Terrain shadows drawn %d times in %d frames%s. CPU time: %.2f ms each, entities %.2f ms per frame",
+                drawings, frames, causes, drawings == 0 ? 0 : terrainTime / 1e6 / drawings, entityTime / 1e6 / frames));
             lastReport = now;
             frames = 0;
-            drawings = 0;
+            Arrays.fill(DRAWINGS, 0);
+            terrainTime = 0;
+            entityTime = 0;
         }
     }
 }

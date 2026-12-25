@@ -22,8 +22,12 @@ public final class SettingsPage implements ConfigEntryPoint {
             .setName(Component.translatable("shadowpause.page"))
             .addOptionGroup(builder.createOptionGroup()
                 .addOption(flag(builder, "enabled", true, value -> settings.enabled = value, () -> settings.enabled))
-                .addOption(number(builder, "seconds", 5, 0, 60, 1, value -> settings.secondsAt64Chunks = value,
-                    () -> settings.secondsAt64Chunks))
+                .addOption(number(builder, "seconds", 5, 0, 60, 1, value -> settings.secondsAt32Chunks = value,
+                    () -> settings.secondsAt32Chunks))
+                .addOption(number(builder, "longest", 10, 1, 60, 1, value -> settings.longestWait = value,
+                    () -> settings.longestWait))
+                .addOption(number(builder, "sun", 1, 1, 16, 1, value -> settings.sunPixels = value,
+                    () -> settings.sunPixels))
                 .addOption(number(builder, "margin", 25, 0, 60, 1, value -> settings.viewMargin = value,
                     () -> settings.viewMargin))
                 .addOption(number(builder, "blocks", 4, 0, 16, 1, value -> settings.blocks = value, () -> settings.blocks))

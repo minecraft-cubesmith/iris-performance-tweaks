@@ -18,4 +18,4 @@ javac --add-modules jdk.internal.vm.ci $exports -nowarn -proc:none -d build/test
     -sourcepath "stubs:$joml/src/main/java" $(find src/test/java -name '*.java')
 java -cp build/classes:build/test io.github.shadowpause.ShadowScheduleTest
 cp -r src/main/resources/. build/classes/
-jar --create --file build/shadow-pause-0.3.0.jar -C build/classes . -C . LICENSE
+jar --create --file build/shadow-pause-0.4.0.jar -C build/classes . -C . LICENSE

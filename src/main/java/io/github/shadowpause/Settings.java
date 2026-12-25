@@ -19,7 +19,9 @@ public final class Settings {
     private boolean checked;
 
     public boolean enabled = true;
-    public int secondsAt64Chunks = 5;
+    public int secondsAt32Chunks = 5;
+    public int longestWait = 10;
+    public int sunPixels = 1;
     public int viewMargin = 25;
     public int blocks = 4;
     public boolean translucentShadows = true;
@@ -62,9 +64,16 @@ public final class Settings {
 
                 enabled=%s
 
-                # How long the shadow of a block that is 64 chunks away may stay old.
-                # Closer blocks wait less: 8 chunks away it is an eighth of this.
-                seconds_at_64_chunks=%d
+                # How long a change may wait until its shadow is drawn: this many seconds
+                # x distance in chunks / 32. Changes next to the camera never wait.
+                seconds_at_32_chunks=%d
+
+                # No change waits longer than this many seconds, however far away it is.
+                longest_wait_seconds=%d
+
+                # The sun may move the shadow of a tree by this many pixels of a block
+                # texture until shadows are drawn again. A block has 16 of them.
+                sun_pixels=%d
 
                 # Shadows are drawn this many degrees beyond the borders of the screen.
                 view_margin_degrees=%d
@@ -81,7 +90,7 @@ public final class Settings {
 
                 # Only for shader packs that lose the shadows of entities without it.
                 draw_entities_twice=%s
-                """.formatted(enabled, secondsAt64Chunks, viewMargin, blocks, translucentShadows, entityBlocks,
+                """.formatted(enabled, secondsAt32Chunks, longestWait, sunPixels, viewMargin, blocks, translucentShadows, entityBlocks,
                     drawEntitiesTwice));
             modified = Files.getLastModifiedTime(file);
         } catch (IOException exception) {
@@ -94,8 +103,15 @@ public final class Settings {
         try (Reader reader = Files.newBufferedReader(file)) {
             values.load(reader);
         }
-        boolean old = !values.containsKey("entity_blocks");
-        int newSeconds = number(values, "seconds_at_64_chunks", secondsAt64Chunks, 0, 60);
+        boolean old = !values.containsKey("seconds_at_32_chunks");
+        if (old && values.containsKey("seconds_at_64_chunks")) {
+            // The same waits as in version 0.3.0, rounded up.
+            int before = number(values, "seconds_at_64_chunks", 5, 0, 60);
+            values.setProperty("seconds_at_32_chunks", String.valueOf((before + 1) / 2));
+        }
+        int newSeconds = number(values, "seconds_at_32_chunks", secondsAt32Chunks, 0, 60);
+        int newLongest = number(values, "longest_wait_seconds", longestWait, 1, 60);
+        int newPixels = number(values, "sun_pixels", sunPixels, 1, 16);
         int newMargin = number(values, "view_margin_degrees", viewMargin, 0, 60);
         int newBlocks = number(values, "blocks", blocks, 0, 16);
         int newEntityBlocks = number(values, "entity_blocks", entityBlocks, 8, ALL_ENTITIES);
@@ -103,7 +119,9 @@ public final class Settings {
         translucentShadows = flag(values, "translucent_shadows", translucentShadows);
         drawEntitiesTwice = flag(values, "draw_entities_twice", drawEntitiesTwice);
         entityBlocks = newEntityBlocks;
-        secondsAt64Chunks = newSeconds;
+        secondsAt32Chunks = newSeconds;
+        longestWait = newLongest;
+        sunPixels = newPixels;
         viewMargin = newMargin;
         blocks = newBlocks;
         if (old) {

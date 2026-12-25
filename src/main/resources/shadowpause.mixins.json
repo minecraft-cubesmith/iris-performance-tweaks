@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "io.github.shadowpause.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["IrisRenderingPipelineMixin", "RenderSectionManagerMixin", "ShadowRenderTargetsMixin", "ShadowRendererMixin"],
+  "client": ["IrisRenderingPipelineMixin", "RenderFramebufferMixin", "RenderSectionManagerMixin", "ShadowRenderTargetsMixin", "ShadowRendererMixin"],
   "injectors": {"defaultRequire": 1}
 }

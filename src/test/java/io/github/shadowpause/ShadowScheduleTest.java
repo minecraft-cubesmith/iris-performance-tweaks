@@ -14,6 +14,8 @@ public final class ShadowScheduleTest {
     private static final Matrix4f PROJECTION = new Matrix4f().perspective((float) Math.toRadians(70), 16 / 9f, 0.05f, 512);
     private static final float MARGIN = (float) Math.toRadians(25);
     private static final double SECOND = 1e9;
+    /** The light comes from 45 degrees above the horizon. */
+    private static final Matrix4f LIGHT = new Matrix4f().rotateX((float) Math.toRadians(45));
     private static int checks;
 
     private static void check(boolean value, String name) {
@@ -29,7 +31,7 @@ public final class ShadowScheduleTest {
 
     private static ShadowSchedule drawn(double pitch, double yaw, float sun) {
         ShadowSchedule schedule = new ShadowSchedule();
-        schedule.drawn(0, OWNER, 32, 8, 100, 70, 5, view(pitch, yaw), PROJECTION, MARGIN, sun, new Matrix4f(), 5);
+        schedule.drawn(0, OWNER, 32, 8, 100, 70, 5, view(pitch, yaw), PROJECTION, MARGIN, sun, LIGHT, 1, 10);
         return schedule;
     }
 
@@ -67,41 +69,113 @@ public final class ShadowScheduleTest {
         check(kept > 500 && kept < 2500, "both results occur: " + kept);
     }
 
+    /** The shadow of a tree moves by a pixel at most, unless the sun is very low. */
+    private static void checkSun() {
+        for (int degrees = 30; degrees <= 90; degrees++) {
+            double height = Math.sin(Math.toRadians(degrees));
+            double step = ShadowSchedule.sunStep(height, 1);
+            double before = 8 / Math.tan(Math.toRadians(degrees));
+            double after = 8 / Math.tan(Math.toRadians(degrees - step));
+            check(Math.abs(after - before) * 16 < 1.1, "sun at " + degrees + ": " + Math.abs(after - before) * 16);
+        }
+        check(ShadowSchedule.sunStep(0, 1) > 0.05, "a sun at the horizon does not ask for every frame");
+        ShadowSchedule schedule = drawn(0, 0, 45);
+        check(!keeps(schedule, 0.1, OWNER, 32, 100, 0, 0, 45.5f) && schedule.cause() == ShadowSchedule.Cause.SUN, "cause sun");
+    }
+
+    private static void frame(ShadowSchedule schedule, double seconds, int... blocksX) {
+        schedule.beginEntities();
+        for (int x : blocksX) {
+            schedule.entityAt(x, 70, 5);
+        }
+        schedule.endEntities((long) (seconds * SECOND), 5, 10);
+    }
+
+    private static void checkEntities() {
+        ShadowSchedule still = drawn(0, 0, 45);
+        for (int i = 0; i < 100; i++) {
+            frame(still, i * 0.05, 150, 200);
+        }
+        check(keeps(still, 5), "entities that do not move need no new map");
+        ShadowSchedule order = drawn(0, 0, 45);
+        frame(order, 0, 150, 200);
+        frame(order, 0.1, 200, 150);
+        check(keeps(order, 5), "their order does not matter");
+        // 50 blocks away is ring 3, 100 blocks is ring 6.
+        ShadowSchedule near = drawn(0, 0, 45);
+        frame(near, 0, 150, 200);
+        frame(near, 0.1, 151, 200);
+        check(keeps(near, 0.55) && !keeps(near, 0.58), "3 chunks away waits 0.47 seconds");
+        check(near.cause() == ShadowSchedule.Cause.ENTITIES, "cause entities");
+        ShadowSchedule far = drawn(0, 0, 45);
+        frame(far, 0, 150, 200);
+        frame(far, 0.1, 150, 201);
+        check(keeps(far, 1.0) && !keeps(far, 1.05), "6 chunks away waits 0.94 seconds");
+    }
+
+    /** Counts drawings for a player who stands still from sunrise to sunset, 60 frames a second. */
+    private static void simulateDay() {
+        double tilt = Math.toRadians(15);
+        for (int pixels : new int[]{1, 2, 4}) {
+            StringBuilder line = new StringBuilder("sun_pixels=" + pixels + ", drawings in 30 s with the sun at");
+            int total = 0;
+            for (int start = 0; start < 180; start += 9) {
+                ShadowSchedule schedule = new ShadowSchedule();
+                int drawings = 0;
+                for (int i = 0; i < 1800; i++) {
+                    float sun = start + i * 0.3f / 60;
+                    long now = i * 16_666_667L;
+                    if (!schedule.canKeep(now, OWNER, 32, 100, 70, 5, view(0, 0), PROJECTION, sun, 4)) {
+                        double height = Math.sin(Math.toRadians(sun)) * Math.cos(tilt);
+                        Matrix4f light = new Matrix4f().rotateX((float) Math.asin(height));
+                        schedule.drawn(now, OWNER, 32, 8, 100, 70, 5, view(0, 0), PROJECTION, MARGIN, sun, light, pixels, 10);
+                        drawings++;
+                    }
+                }
+                total += drawings;
+                if (start % 18 == 0 && start <= 90) {
+                    line.append(' ').append(start).append("°: ").append(drawings).append(',');
+                }
+            }
+            System.out.println(line + " average of the day: " + total / 20.0);
+        }
+    }
+
     public static void main(String[] arguments) throws Exception {
         check(!keeps(new ShadowSchedule(), 0), "nothing was drawn");
-        check(keeps(drawn(0, 0, 45), 0.62), "8 chunks may wait 0.625 seconds");
-        check(!keeps(drawn(0, 0, 45), 0.63), "and not longer");
+        check(keeps(drawn(0, 0, 45), 9.9), "without a change the map stays for the longest wait");
+        check(!keeps(drawn(0, 0, 45), 10.1), "and not longer");
         check(keeps(drawn(0, 0, 45), 0.1, OWNER, 32, 103.9, 0, 24, 45), "small changes are fine");
         check(!keeps(drawn(0, 0, 45), 0.1, OWNER, 32, 104.1, 0, 0, 45), "moved");
         check(!keeps(drawn(0, 0, 45), 0.1, OWNER, 32, 100, 0, 40, 45), "turned");
-        check(!keeps(drawn(0, 0, 45), 0.1, OWNER, 32, 100, 0, 0, 49), "sun jumped");
-        check(keeps(drawn(0, 0, 359.5f), 0.1, OWNER, 32, 100, 0, 0, 0.5f), "sun angle wraps around");
+        check(!keeps(drawn(0, 0, 45), 0.1, OWNER, 32, 100, 0, 0, 45.5f), "sun moved");
+        check(keeps(drawn(0, 0, 359.9f), 0.1, OWNER, 32, 100, 0, 0, 0.1f), "sun angle wraps around");
         check(!keeps(drawn(0, 0, 45), 0.1, OWNER, 31, 100, 0, 0, 45), "distance changed");
         check(!keeps(drawn(0, 0, 45), 0.1, new Object(), 32, 100, 0, 0, 45), "other textures");
         checkCoverage();
 
         // The camera is in section 6, 4, 0.
         ShadowSchedule near = drawn(0, 0, 45);
-        near.changed((long) (0.01 * SECOND), 6, 4, 0, 5);
+        near.changed((long) (0.01 * SECOND), 6, 4, 0, 5, 10);
         check(!keeps(near, 0.01), "a change next to the player counts at once");
         ShadowSchedule middle = drawn(0, 0, 45);
-        middle.changed((long) (0.1 * SECOND), 10, 4, 0, 5);
-        check(keeps(middle, 0.4) && !keeps(middle, 0.45), "a change 4 chunks away waits 0.33 seconds");
+        middle.changed((long) (0.1 * SECOND), 10, 4, 0, 5, 10);
+        check(keeps(middle, 0.7) && !keeps(middle, 0.85), "a change 4.25 chunks away waits 0.66 seconds");
         ShadowSchedule outside = drawn(0, 0, 45);
-        outside.changed(0, 20, 4, 0, 5);
+        outside.changed(0, 20, 4, 0, 5, 10);
         check(keeps(outside, 0.6), "a change outside of the map does not matter");
         ShadowSchedule many = drawn(0, 0, 45);
         for (int i = 0; i < 100; i++) {
-            many.changed((long) (i * 0.001 * SECOND), 10, 4, 0, 5);
+            many.changed((long) (i * 0.001 * SECOND), 10, 4, 0, 5, 10);
         }
-        check(!keeps(many, 0.34), "more changes do not postpone the first one");
+        check(!keeps(many, 0.7), "more changes do not postpone the first one");
 
         Vector3d before = new Vector3d(1_000_000.3, 70.1, -2_000_000.7);
         Vector3d after = new Vector3d(before).add(2.25, -0.5, 3.125);
         Vector3d block = new Vector3d(1_000_050, 64, -2_000_020);
         Matrix4f shadow = new Matrix4f().translate(0, 0, -100).rotateX(1.1f).rotateZ(0.7f).rotateY(-0.4f);
         ShadowSchedule far = new ShadowSchedule();
-        far.drawn(0, OWNER, 8, 8, before.x, before.y, before.z, view(0, 0), PROJECTION, MARGIN, 45, shadow, 5);
+        far.drawn(0, OWNER, 8, 8, before.x, before.y, before.z, view(0, 0), PROJECTION, MARGIN, 45, shadow, 1, 10);
         Matrix4f moved = new Matrix4f();
         far.matrixFor(after.x, after.y, after.z, moved);
         Vector3f expected = shadow.transformPosition(new Vector3d(block).sub(before).get(new Vector3f()));
@@ -111,19 +185,27 @@ public final class ShadowScheduleTest {
         Path file = Files.createTempDirectory("shadowpause").resolve("config/shadow-pause.properties");
         Settings settings = new Settings(file);
         settings.refresh(0);
-        check(settings.secondsAt64Chunks == 5 && Files.exists(file), "default file");
+        check(settings.secondsAt32Chunks == 5 && Files.exists(file), "default file");
         Files.writeString(file, "frames=3\nblocks=2\n");
         Files.setLastModifiedTime(file, FileTime.fromMillis(1));
         settings.refresh(1);
         check(settings.blocks == 4, "not read again at once");
         settings.refresh(2_000_000_000L);
         check(settings.blocks == 2 && settings.enabled, "file of version 0.1.0");
-        check(Files.readString(file).contains("seconds_at_64_chunks=5"), "file is brought up to date");
+        check(Files.readString(file).contains("seconds_at_32_chunks=5"), "file is brought up to date");
         check(Files.readString(file).contains("entity_blocks=32") && !settings.drawEntitiesTwice, "new settings");
-        Files.writeString(file, "seconds_at_64_chunks=abc\nblocks=9\n");
+        Files.writeString(file, "seconds_at_32_chunks=abc\nblocks=9\n");
         Files.setLastModifiedTime(file, FileTime.fromMillis(2));
         settings.refresh(4_000_000_000L);
         check(settings.blocks == 2, "bad values keep the old ones");
+        Files.writeString(file, "seconds_at_64_chunks=20\nblocks=10\nentity_blocks=32\n");
+        Files.setLastModifiedTime(file, FileTime.fromMillis(3));
+        settings.refresh(6_000_000_000L);
+        check(settings.secondsAt32Chunks == 10 && settings.blocks == 10, "file of version 0.3.0 keeps its waits");
+
+        checkSun();
+        checkEntities();
+        simulateDay();
         System.out.println(checks + " checks passed");
     }
 }

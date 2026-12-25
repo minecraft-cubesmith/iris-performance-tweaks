@@ -11,12 +11,14 @@ has not been run in it. No frame rates have been measured.
 
 - **The player and entities within 32 blocks** are drawn once in every frame.
 - **Terrain, block entities, water and distant entities** are drawn again when one of these is true:
-  - The saved map is too old. A shadow 64 chunks away may be 5 seconds old, and closer
-    ones less, in proportion. A pack that draws 8 chunks gets a new map every 0.6 seconds.
-  - A chunk section in the area was rebuilt, for example after a block change. Next to
-    the player this counts at once, farther away after the time for that distance.
+  - A chunk section was rebuilt, for example after a block change, or a distant entity went
+    to another block. The wait is `seconds x distance in chunks / 32`. Next to the player
+    blocks count at once.
+  - The sun has moved the shadow of a tree of 8 blocks by a pixel of a block texture. A low
+    sun casts longer shadows, so this takes over a second at noon and 0.33 seconds near sunset.
   - The camera moved more than 4 blocks, or looks at a place that was left out.
-  - The sun jumped, or the shader pack or the shadow distance changed.
+  - Nothing has happened for 10 seconds.
+  - The shader pack or the shadow distance changed.
 - **Shadows that cannot be seen** are not drawn. The mod uses the check of Iris, with a
   margin of 25 degrees so that turning a little needs no new map.
 
@@ -30,7 +32,9 @@ changes of that file apply within a second.
 | Setting | Default | Meaning |
 |---|---|---|
 | `enabled` | `true` | Off means that Iris works as usual |
-| `seconds_at_64_chunks` | `5` | Longest wait at 64 chunks, 0 to 60 |
+| `seconds_at_32_chunks` | `5` | Wait for a change that is 32 chunks away, 0 to 60. Half as far is half as long. |
+| `longest_wait_seconds` | `10` | No wait is longer than this, 1 to 60 |
+| `sun_pixels` | `1` | How far the sun may move a shadow in one step, 1 to 16 |
 | `view_margin_degrees` | `25` | More means fewer but slower updates, 0 to 60 |
 | `blocks` | `4` | Movement until the next update, 0 to 16 |
 | `translucent_shadows` | `true` | Off removes shadows of water and glass |
@@ -46,14 +50,23 @@ changes of that file apply within a second.
   *Faster Shadows* is on.
 - Shadows of distant entities move in steps.
 
-- A shader pack has one shadow map for all distances, so all of the terrain is updated
-  together. The largest distance in the map sets the pace.
+- A shader pack has one shadow map for all distances, and one position of the sun for the
+  whole map. So the distance decides how long a change waits, but then all of the terrain is
+  drawn, and steps of the sun are the same at all distances.
 - A frame that updates the terrain costs more than a normal one.
 - Between updates the sun does not move, and neither do shadows of moving leaves, chests
   and other block entities.
 - Distant Horizons terrain is not in the saved map if the pack switches its shadows off.
 - Packs without a `shadowcomp` pass may show traces of entities in coloured shadows.
 - Packs that use voxelization are left alone.
+
+## Cost of a frame without terrain
+
+Close entities are drawn straight into `shadowtex1`, so such a frame copies one shadow map.
+With `draw_entities_twice`, or without `translucent_shadows`, it needs two or three copies.
+
+Every 30 seconds the log says how often the terrain was drawn, why, and how much time the
+processor needed. It does not measure the graphics card.
 
 ## Build
 

@@ -9,6 +9,7 @@ import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import io.github.shadowpause.OpaqueTarget;
 import io.github.shadowpause.ShadowPause;
 import io.github.shadowpause.ShadowPause.Pass;
 import java.util.Optional;
@@ -166,6 +167,9 @@ public abstract class ShadowRendererMixin {
             return original.call(renderer, position, fade);
         }
         boolean close = ShadowPause.isClose(position.getX(), position.getY(), position.getZ());
+        if (!close && ShadowPause.pass() == Pass.ENTITIES) {
+            ShadowPause.distantEntity(position.getX(), position.getY(), position.getZ());
+        }
         return close == (ShadowPause.pass() == Pass.ENTITIES);
     }
 
@@ -180,6 +184,18 @@ public abstract class ShadowRendererMixin {
     private RenderPass shadowpause$openEntityPass(CommandEncoder encoder, Supplier<String> label, RenderPassLayout layout,
                                                   GpuTextureView color, Optional<?> clearColor, GpuTextureView depth,
                                                   OptionalDouble clearDepth, Operation<RenderPass> original) {
+        if (ShadowPause.pass() == Pass.ENTITIES && ShadowPause.isDirect()) {
+            if (ShadowPause.isKeeping()) {
+                ShadowPause.MAPS.restoreOpaqueInPlace();
+            }
+            // Otherwise Iris has just made the same copy itself.
+            ShadowPause.redirectDepth(((OpaqueTarget) this.targets).shadowpause$opaqueTarget());
+            try {
+                return original.call(encoder, label, layout, color, clearColor, depth, clearDepth);
+            } finally {
+                ShadowPause.redirectDepth(null);
+            }
+        }
         if (ShadowPause.pass() == Pass.ENTITIES) {
             ShadowPause.MAPS.restoreOpaque();
             this.shadowpause$open = original;
@@ -200,7 +216,7 @@ public abstract class ShadowRendererMixin {
         target = "Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;close()V"))
     private void shadowpause$drawEntitiesAgain(FeatureRenderDispatcher.PreparedFrame frame, Operation<Void> original) {
         try {
-            if (ShadowPause.pass() == Pass.ENTITIES) {
+            if (ShadowPause.pass() == Pass.ENTITIES && !ShadowPause.isDirect()) {
                 this.targets.copyPreTranslucentDepth();
                 if (ShadowPause.SETTINGS.translucentShadows) {
                     ShadowPause.MAPS.restoreAll();

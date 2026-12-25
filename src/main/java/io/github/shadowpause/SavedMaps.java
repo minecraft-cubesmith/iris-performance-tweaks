@@ -67,16 +67,24 @@ public final class SavedMaps {
         return FORMAT != null;
     }
 
-    /** Creates the copies for these textures, if that has not happened yet. */
-    public void prepare(ShadowRenderTargets targets) {
-        if (targets == this.targets) {
-            return;
+    /**
+     * Creates the copies for these textures, if that has not happened yet.
+     *
+     * @param both whether the map with translucent blocks needs a copy too
+     */
+    public void prepare(ShadowRenderTargets targets, boolean both) {
+        if (targets != this.targets) {
+            release();
+            size = targets.getResolution();
+            opaque = create("Shadow Pause / Opaque", targets.getDepthTexture());
+            this.targets = targets;
         }
-        release();
-        size = targets.getResolution();
-        opaque = create("Shadow Pause / Opaque", targets.getDepthTexture());
-        all = create("Shadow Pause / All", targets.getDepthTexture());
-        this.targets = targets;
+        if (both && all == null) {
+            all = create("Shadow Pause / All", targets.getDepthTexture());
+        } else if (!both && all != null) {
+            close(all);
+            all = null;
+        }
     }
 
     public boolean belongsTo(ShadowRenderTargets targets) {
@@ -101,6 +109,11 @@ public final class SavedMaps {
 
     public void restoreOpaque() {
         copy(opaque, targets.getDepthTexture());
+    }
+
+    /** Puts the saved map where shaders look for the one without translucent blocks. */
+    public void restoreOpaqueInPlace() {
+        copy(opaque, targets.getDepthTextureNoTranslucents());
     }
 
     public void restoreAll() {

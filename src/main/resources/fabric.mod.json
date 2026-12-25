@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "shadowpause",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "name": "Shadow Pause",
   "description": "Keeps the terrain shadows of Iris until something changes and draws entities on top in every frame. Experimental.",
   "license": "MIT",
