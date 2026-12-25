@@ -1,0 +1,21 @@
+{
+  "shadowpause.page": "Sombras",
+  "shadowpause.enabled": "Conservar sombras del terreno",
+  "shadowpause.enabled.tooltip": "Dibuja las sombras del terreno solo cuando cambia algo. Las entidades cercanas se siguen dibujando en cada fotograma.",
+  "shadowpause.seconds": "Espera máxima",
+  "shadowpause.seconds.tooltip": "Cuánto puede tardar en actualizarse una sombra a 64 chunks. Las cercanas esperan menos: a 8 chunks, la octava parte.",
+  "shadowpause.seconds.value": "%s s",
+  "shadowpause.margin": "Margen de visión",
+  "shadowpause.margin.tooltip": "Dibuja sombras más allá del borde de la pantalla. Más margen da menos actualizaciones al girar, pero cada una tarda más.",
+  "shadowpause.margin.value": "%s°",
+  "shadowpause.blocks": "Movimiento",
+  "shadowpause.blocks.tooltip": "Vuelve a dibujar las sombras del terreno cuando la cámara ha avanzado esta distancia.",
+  "shadowpause.blocks.value": "%s bloques",
+  "shadowpause.translucent": "Sombras de agua y cristal",
+  "shadowpause.translucent.tooltip": "Sombras de color del agua y el cristal.",
+  "shadowpause.entities": "Entidades en cada fotograma",
+  "shadowpause.entities.tooltip": "Las sombras de las entidades hasta esta distancia se dibujan en cada fotograma. Las demás, junto con el terreno. Con 128, todas en cada fotograma.",
+  "shadowpause.entities.value": "%s bloques",
+  "shadowpause.twice": "Dibujar entidades dos veces",
+  "shadowpause.twice.tooltip": "Más lento. Solo para shaders en los que falten las sombras de las entidades."
+}

@@ -1,0 +1,1 @@
+package org.intellij.lang.annotations; public @interface MagicConstant { long[] intValues() default {}; long[] flags() default {}; Class<?> valuesFromClass() default void.class; Class<?> flagsFromClass() default void.class; String[] stringValues() default {}; }

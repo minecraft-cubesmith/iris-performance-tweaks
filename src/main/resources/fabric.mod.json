@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "shadowpause",
+  "version": "0.3.0",
+  "name": "Shadow Pause",
+  "description": "Keeps the terrain shadows of Iris until something changes and draws entities on top in every frame. Experimental.",
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {"sodium:config_api_user": ["io.github.shadowpause.SettingsPage"]},
+  "mixins": ["shadowpause.mixins.json"],
+  "depends": {"fabricloader": ">=0.19.0", "java": ">=21", "iris": ">=1.12.4 <1.13", "sodium": ">=0.9.4- <0.10"}
+}

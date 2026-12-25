@@ -1,0 +1,3 @@
+package net.minecraft.network.chat;
+
+public interface Component { static MutableComponent translatable(String k){return null;} static MutableComponent translatable(String k,Object... a){return null;} }

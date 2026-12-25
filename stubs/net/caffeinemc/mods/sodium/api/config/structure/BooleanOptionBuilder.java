@@ -1,0 +1,2 @@
+package net.caffeinemc.mods.sodium.api.config.structure;
+public interface BooleanOptionBuilder extends OptionBuilder { BooleanOptionBuilder setName(net.minecraft.network.chat.Component n); BooleanOptionBuilder setTooltip(net.minecraft.network.chat.Component t); BooleanOptionBuilder setStorageHandler(net.caffeinemc.mods.sodium.api.config.StorageEventHandler s); BooleanOptionBuilder setDefaultValue(Boolean v); BooleanOptionBuilder setBinding(java.util.function.Consumer<Boolean> s, java.util.function.Supplier<Boolean> l);  }

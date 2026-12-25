@@ -1,0 +1,21 @@
+{
+  "shadowpause.page": "Shadows",
+  "shadowpause.enabled": "Keep Terrain Shadows",
+  "shadowpause.enabled.tooltip": "Draw the shadows of terrain only when something changes. Close entities are still drawn in every frame.",
+  "shadowpause.seconds": "Longest Wait",
+  "shadowpause.seconds.tooltip": "How long a shadow that is 64 chunks away may stay old. Closer shadows wait less: 8 chunks away it is an eighth of this.",
+  "shadowpause.seconds.value": "%s s",
+  "shadowpause.margin": "View Margin",
+  "shadowpause.margin.tooltip": "Draw shadows this far beyond the borders of the screen. More means fewer updates while turning, but each takes longer.",
+  "shadowpause.margin.value": "%s°",
+  "shadowpause.blocks": "Movement",
+  "shadowpause.blocks.tooltip": "Draw the shadows of terrain again after the camera has moved this far.",
+  "shadowpause.blocks.value": "%s blocks",
+  "shadowpause.translucent": "Water and Glass Shadows",
+  "shadowpause.translucent.tooltip": "Coloured shadows of water and glass.",
+  "shadowpause.entities": "Entities in Every Frame",
+  "shadowpause.entities.tooltip": "Shadows of entities up to this distance are drawn in every frame. Others are drawn together with the terrain. 128 means all of them in every frame.",
+  "shadowpause.entities.value": "%s blocks",
+  "shadowpause.twice": "Draw Entities Twice",
+  "shadowpause.twice.tooltip": "Slower. Only for shader packs that lose the shadows of entities without it."
+}
