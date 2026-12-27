@@ -73,7 +73,8 @@ Versions have the form `A.B.C`.
   sh build.sh "$PWD/joml-1.10.8.jar"
   ```
 
-- Check the new build with all versions. This also writes the new rows of the table:
+- Check the new build with all versions. This also writes the new rows of the table. For the same
+  versions, the new release takes the place of the old one:
 
   ```sh
   python3 compat/run.py check --release NEW_VERSION --artifact build/shadow-pause-NEW_VERSION.jar --strict
