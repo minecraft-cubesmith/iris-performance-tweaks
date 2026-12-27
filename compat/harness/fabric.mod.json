@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "compatcheck",
+  "version": "1.0.0",
+  "name": "Compatibility check",
+  "environment": "client",
+  "entrypoints": {"preLaunch": ["compatcheck.CompatCheck"]}
+}

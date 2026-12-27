@@ -190,11 +190,11 @@ public final class ShadowScheduleTest {
         Path file = Files.createTempDirectory("shadowpause").resolve("config/shadow-pause.properties");
         Settings settings = new Settings(file);
         settings.refresh(0);
-        check(settings.start == 10 && settings.factor == 140 && Files.exists(file), "default file");
+        check(settings.start == 10 && settings.factor == 300 && Files.exists(file), "default file");
         Files.writeString(file, "frames=3\nblocks=2\n");
         Files.setLastModifiedTime(file, FileTime.fromMillis(1));
         settings.refresh(1);
-        check(settings.blocks == 4, "not read again at once");
+        check(settings.blocks == 10, "not read again at once");
         settings.refresh(2_000_000_000L);
         check(settings.blocks == 2 && settings.enabled, "file of version 0.1.0");
         check(Files.readString(file).contains("seconds_at_chunk_0=0.10"), "file is brought up to date");

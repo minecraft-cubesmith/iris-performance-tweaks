@@ -23,11 +23,11 @@ public final class Settings {
     /** Hundredths of a second. */
     public int start = 10;
     /** Hundredths. */
-    public int factor = 140;
+    public int factor = 300;
     public int longestWait = 10;
     public int sunPixels = 1;
     public int viewMargin = 25;
-    public int blocks = 4;
+    public int blocks = 10;
     public boolean translucentShadows = true;
     public int entityBlocks = 32;
     public boolean drawEntitiesTwice = false;

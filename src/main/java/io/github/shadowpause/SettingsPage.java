@@ -25,7 +25,7 @@ public final class SettingsPage implements ConfigEntryPoint {
                 .addOption(flag(builder, "enabled", true, value -> settings.enabled = value, () -> settings.enabled))
                 .addOption(number(builder, "start", 10, 0, 200, 5, value -> settings.start = value, () -> settings.start,
                     Settings::decimal))
-                .addOption(number(builder, "factor", 140, 100, 300, 5, value -> settings.factor = value,
+                .addOption(number(builder, "factor", 300, 100, 300, 5, value -> settings.factor = value,
                     () -> settings.factor, Settings::decimal))
                 .addOption(number(builder, "longest", 10, 1, 60, 1, value -> settings.longestWait = value,
                     () -> settings.longestWait))
@@ -33,7 +33,7 @@ public final class SettingsPage implements ConfigEntryPoint {
                     () -> settings.sunPixels))
                 .addOption(number(builder, "margin", 25, 0, 60, 1, value -> settings.viewMargin = value,
                     () -> settings.viewMargin))
-                .addOption(number(builder, "blocks", 4, 0, 16, 1, value -> settings.blocks = value, () -> settings.blocks))
+                .addOption(number(builder, "blocks", 10, 0, 16, 1, value -> settings.blocks = value, () -> settings.blocks))
                 .addOption(flag(builder, "translucent", true, value -> settings.translucentShadows = value,
                     () -> settings.translucentShadows))
                 .addOption(number(builder, "entities", 32, 8, Settings.ALL_ENTITIES, 8,

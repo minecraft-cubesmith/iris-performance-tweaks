@@ -1,0 +1,49 @@
+{
+  "repository": "minecraft-cubesmith/iris-performance-tweaks",
+  "mod_id": "shadowpause",
+  "dependency": {
+    "name": "Iris",
+    "slug": "iris",
+    "loader": "fabric",
+    "per_minecraft": true,
+    "betas": false
+  },
+  "companions": [
+    {
+      "name": "Sodium",
+      "slug": "sodium"
+    }
+  ],
+  "first_minecraft": "26.4",
+  "first_dependency": "1.12.4",
+  "last_check": "2026-12-27",
+  "entries": [
+    {
+      "release": "1.1.1",
+      "minecraft": "26.4",
+      "dependency": "1.12.5",
+      "with": {
+        "Sodium": "0.9.4",
+        "Fabric Loader": "0.20.1"
+      }
+    },
+    {
+      "release": "1.1.1",
+      "minecraft": "26.4",
+      "dependency": "1.12.4",
+      "with": {
+        "Sodium": "0.9.4",
+        "Fabric Loader": "0.20.1"
+      }
+    },
+    {
+      "release": "1.1.1",
+      "minecraft": "26.4.1",
+      "dependency": "1.12.5",
+      "with": {
+        "Sodium": "0.9.4",
+        "Fabric Loader": "0.20.1"
+      }
+    }
+  ]
+}
