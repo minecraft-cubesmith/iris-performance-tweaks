@@ -29,7 +29,7 @@ both work together. The mod is experimental and depends on internal parts of Iri
 | **26.4.X** | **1.12.5** | [1.1.1](https://github.com/minecraft-cubesmith/iris-performance-tweaks/releases/tag/1.1.1) | Sodium 0.9.4, Fabric Loader 0.20.1 |
 | **26.4** | **1.12.4** | [1.1.1](https://github.com/minecraft-cubesmith/iris-performance-tweaks/releases/tag/1.1.1) | Sodium 0.9.4, Fabric Loader 0.20.1 |
 
-Last automatic check: 2026-12-27.
+Last automatic check: 2027-01-01.
 <!-- compatibility:end -->
 
 `26.4.X` stands for every release that begins with 26.4 and exists at the time of the check. The check
